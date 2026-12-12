@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Tigre da Sorte — recriação local (demo)</title>
+<style>
+  :root { --gold:#f5c84c; --red:#9c1c1c; --dark:#2a0a0a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; min-height:100vh; display:flex; justify-content:center; background:#120404; font-family:system-ui,sans-serif; color:#fff; }
+  #game { width:min(100vw,480px); min-height:100vh; display:flex; flex-direction:column; align-items:center; gap:10px; padding:14px 12px 18px;
+          background: radial-gradient(circle at 50% 0%, #c0392b 0%, #6d0f0f 45%, #2a0707 100%); }
+  h1 { margin:6px 0 0; font-size:28px; letter-spacing:1px; color:var(--gold); text-shadow:0 2px 0 #7a4a00, 0 0 14px #ff9d00aa; }
+  .sub { font-size:12px; opacity:.8; margin-top:-6px; text-align:center }
+  #banner { height:34px; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--gold); text-align:center; }
+  #frame { position:relative; padding:10px; border-radius:16px; background:linear-gradient(#e8b84b,#9a6b10); box-shadow:0 8px 24px #000a; }
+  #reels { display:grid; grid-template-columns:repeat(3,92px); gap:6px; background:#f1dcc0; padding:6px; border-radius:10px; }
+  .reel { display:grid; grid-template-rows:repeat(3,92px); gap:6px; }
+  .cell { display:flex; align-items:center; justify-content:center; font-size:54px; background:#f8ebd4; border-radius:8px; position:relative; transition:transform .15s; }
+  .cell.win { animation:pulse .5s ease-in-out infinite alternate; box-shadow:0 0 0 3px #ffcf3a, 0 0 18px #ffb300; z-index:1 }
+  .cell.fixed { box-shadow:inset 0 0 0 3px #4cc3ff }
+  .cell.spinning { filter:blur(1.5px) }
+  .cell .lbl { position:absolute; bottom:1px; right:5px; font-size:10px; font-weight:700; color:#7a4a00 }
+  @keyframes pulse { from{transform:scale(1)} to{transform:scale(1.08)} }
+  #hud { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+  .box { background:#00000066; border:1px solid #ffffff22; border-radius:10px; padding:8px 10px; }
+  .box small { display:block; opacity:.7; font-size:11px }
+  .box b { font-size:20px; color:var(--gold) }
+  #controls { display:flex; align-items:center; gap:10px; margin-top:4px }
+  button { font:inherit; color:#fff; border:0; cursor:pointer }
+  .round { width:46px; height:46px; border-radius:50%; background:#00000066; font-size:22px; border:1px solid #ffffff33 }
+  .round.on { background:#2e7d32 }
+  #spin { width:96px; height:96px; border-radius:50%; font-size:34px; background:radial-gradient(#5be37a,#1c8a3a); border:4px solid var(--gold); box-shadow:0 0 16px #5be37a88 }
+  #spin:disabled { filter:grayscale(.7); cursor:not-allowed }
+  .bet { display:flex; align-items:center; gap:8px; }
+  .bet select { background:#00000088; color:#fff; border:1px solid #ffffff33; border-radius:8px; padding:6px }
+  #log { width:100%; font-size:12px; opacity:.85; max-height:90px; overflow:auto; background:#00000044; border-radius:8px; padding:6px 8px }
+  details { width:100%; font-size:12px; background:#00000044; border-radius:8px; padding:6px 10px }
+  table { width:100%; border-collapse:collapse } td { padding:2px 4px }
+  footer { font-size:11px; opacity:.6; text-align:center }
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>🐯 TIGRE DA SORTE</h1>
+  <div class="sub">Recriação local para estudo das regras · saldo fictício · sem dinheiro real</div>
+  <div id="banner">Gire para começar!</div>
+  <div id="frame"><div id="reels"></div></div>
+  <div id="hud">
+    <div class="box"><small>Saldo</small><b id="balance">100.000,00</b></div>
+    <div class="box"><small>Último prêmio</small><b id="lastwin">0,00</b></div>
+  </div>
+  <div id="controls">
+    <button class="round" id="auto" title="Auto-giro">⟳</button>
+    <button id="spin">▶</button>
+    <button class="round" id="turbo" title="Turbo">⚡</button>
+  </div>
+  <div class="bet">
+    <label>Tamanho <select id="size"></select></label>
+    <label>Nível <select id="level"></select></label>
+    <span>Aposta: <b id="total">0</b></span>
+  </div>
+  <details open><summary>Tabela de pagamentos (× tamanho × nível por linha)</summary>
+    <table id="pay"></table>
+    <p>5 linhas fixas · Wild substitui tudo · prêmio máximo 2500× a aposta total · se todos os 9 símbolos participam de vitórias, ×10.</p>
+  </details>
+  <div id="log"></div>
+  <footer>Sorteio e arte próprios (emoji). Não é o jogo original e o RTP não é o do original.</footer>
+</div>
+
+<script type="module">
+import { spin } from './engine.mjs';
+import { PAYTABLE, PAYLINES } from './evaluator.mjs';
+
+const EMOJI = { WILD:'🐯', INGOT:'🪙', JADE:'💎', BAG:'💰', ENVELOPE:'🧧', FIRECRACKER:'🧨', ORANGE:'🍊' };
+const NAME  = { WILD:'Wild', INGOT:'Lingote', JADE:'Jade', BAG:'Bolsa', ENVELOPE:'Envelope', FIRECRACKER:'Fogos', ORANGE:'Tangerina' };
+const SYMS = Object.keys(EMOJI);
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let balance = 100000, busy = false, auto = 0, turbo = false;
+
+// Seletores de aposta (faixa documentada: tamanho 0,03–0,90; nível 1–10)
+const SIZES = [0.03, 0.06, 0.12, 0.3, 0.6, 0.9];
+$('size').innerHTML = SIZES.map(s => `<option value="${s}">${fmt(s)}</option>`).join(''); $('size').value = 0.6;
+$('level').innerHTML = Array.from({length:10},(_,i)=>`<option>${i+1}</option>`).join('');
+const upd = () => $('total').textContent = fmt(+$('size').value * +$('level').value * 5);
+$('size').onchange = $('level').onchange = upd; upd();
+
+$('pay').innerHTML = Object.entries(PAYTABLE).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<tr><td>${EMOJI[k]}</td><td>${NAME[k]}</td><td>${v}×</td></tr>`).join('');
+
+// Grade
+const cells = [];
+for (let c = 0; c < 3; c++) { const col = document.createElement('div'); col.className = 'reel'; cells[c] = [];
+  for (let r = 0; r < 3; r++) { const d = document.createElement('div'); d.className = 'cell'; d.textContent = EMOJI[SYMS[(c*3+r)%7]]; col.appendChild(d); cells[c][r] = d; }
+  $('reels').appendChild(col); }
+
+const show = (c, r, s) => { cells[c][r].textContent = s ? EMOJI[s] : ''; };
+const randSym = () => EMOJI[SYMS[Math.floor(Math.random()*SYMS.length)]];
+const clearMarks = () => cells.flat().forEach(d => d.classList.remove('win','fixed','spinning'));
+const log = t => { const l = $('log'); l.insertAdjacentHTML('afterbegin', `<div>${t}</div>`); };
+
+// Anima as colunas (paradas escalonadas); `keep` = células fixas que não giram.
+async function animate(grid, keep) {
+  const t = turbo ? 0.3 : 1; const stopAt = [450, 750, 1050].map(x => x * t);
+  const start = performance.now(); const done = [false, false, false];
+  cells.flat().forEach((d, i) => { const c = Math.floor(i/3), r = i%3; if (!(keep && keep[c][r])) d.classList.add('spinning'); });
+  return new Promise(res => { const id = setInterval(() => {
+    const el = performance.now() - start;
+    for (let c = 0; c < 3; c++) { if (done[c]) continue;
+      if (el >= stopAt[c]) { done[c] = true; for (let r = 0; r < 3; r++) { show(c, r, grid[c][r]); cells[c][r].classList.remove('spinning'); } }
+      else for (let r = 0; r < 3; r++) if (!(keep && keep[c][r])) cells[c][r].textContent = randSym(); }
+    if (done.every(Boolean)) { clearInterval(id); res(); } }, 60); });
+}
+
+async function doSpin() {
+  if (busy) return false;
+  const size = +$('size').value, level = +$('level').value, bet = size * level * 5;
+  if (balance < bet) { $('banner').textContent = 'Saldo insuficiente'; auto = 0; $('auto').classList.remove('on'); return false; }
+  busy = true; $('spin').disabled = true; clearMarks(); $('lastwin').textContent = fmt(0);
+  balance -= bet; $('balance').textContent = fmt(balance); $('banner').textContent = 'Girando…';
+  const { steps, result } = spin(size, level);
+  let prevFixed = null;
+  for (let i = 0; i < steps.length; i++) {
+    const st = steps[i];
+    if (st.feature && i === 0) { $('banner').textContent = `🐯 Fortune Tiger! Símbolo: ${EMOJI[st.feature]}`; await sleep(turbo ? 200 : 700); }
+    else if (st.feature) $('banner').textContent = `🔄 Respin! Símbolo: ${EMOJI[st.feature]}`;
+    await animate(st.grid, prevFixed);
+    if (st.fixed) { cells.forEach((col, c) => col.forEach((d, r) => d.classList.toggle('fixed', st.fixed[c][r]))); prevFixed = st.fixed; }
+    if (i < steps.length - 1) await sleep(turbo ? 150 : 450);
+  }
+  // Realça linhas vencedoras
+  for (const w of result.wins) PAYLINES[w.line].forEach((r, c) => cells[c][r].classList.add('win'));
+  balance += result.total; $('balance').textContent = fmt(balance); $('lastwin').textContent = fmt(result.total);
+  if (result.total > 0) {
+    const mult = result.multiplier === 10 ? ' ×10!' : '';
+    $('banner').textContent = `Ganhou ${fmt(result.total)}${mult}`;
+    log(`+${fmt(result.total)} — linhas ${result.wins.map(w => w.line + ' ' + EMOJI[w.symbol]).join(', ')}${mult}`);
+  } else { $('banner').textContent = 'Sem prêmio'; log(`−${fmt(bet)} sem prêmio`); }
+  busy = false; $('spin').disabled = false; return true;
+}
+
+async function loop() { while (auto > 0) { auto--; $('auto').title = `Auto-giro (${auto})`; const ok = await doSpin(); if (!ok) break; await sleep(turbo ? 150 : 500); } $('auto').classList.remove('on'); }
+$('spin').onclick = () => { if (!busy) doSpin(); };
+$('auto').onclick = () => { if (auto > 0) { auto = 0; $('auto').classList.remove('on'); } else if (!busy) { auto = 10; $('auto').classList.add('on'); loop(); } };
+$('turbo').onclick = () => { turbo = !turbo; $('turbo').classList.toggle('on', turbo); };
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); if (!busy) doSpin(); } });
+window.__game = { get balance() { return balance; } };
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ export function evaluate(grid, size, level) {
   const unit = size * level, wins = [], involved = new Set();
   for (const [id, rows] of Object.entries(PAYLINES)) {
     const syms = rows.map((r, reel) => grid[reel][r]);
+    if (syms.some(s => s == null)) continue; // espaço vazio (recurso Fortune Tiger) quebra a linha
     const base = syms.find(s => s !== 'WILD') ?? 'WILD'; // curinga substitui qualquer símbolo
     if (syms.every(s => s === base || s === 'WILD')) {
       wins.push({ line: +id, symbol: base, amount: PAYTABLE[base] * unit });

@@ -11,4 +11,6 @@ assert.ok(r.wins.find(w=>w.line===1 && w.symbol==='INGOT'));
 // teto documentado: 9 curingas => 5 linhas x 250 x 10 = 12500 x unidade = 2500x a aposta total
 const m = evaluate([[W,W,W],[W,W,W],[W,W,W]],1,1);
 assert.equal(m.multiplier,10); assert.equal(m.total/m.totalBet, 2500);
+// espaço vazio quebra a linha
+assert.equal(evaluate([[null,O,O],[O,O,O],[O,O,O]],1,1).wins.some(w=>w.line===2),false);
 console.log('ok');
