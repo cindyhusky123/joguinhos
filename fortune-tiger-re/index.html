@@ -46,6 +46,13 @@
   <div class="sub">Recriação local para estudo das regras · saldo fictício · sem dinheiro real</div>
   <div id="banner">Gire para começar!</div>
   <div id="frame"><div id="reels"></div></div>
+  <div class="box" id="accts" style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <small style="width:100%">Conta (saldo fictício, guardado só neste navegador)</small>
+    <select id="acct"></select>
+    <button class="round" id="newacct" title="Nova conta" style="width:36px;height:36px;font-size:18px">+</button>
+    <input id="setbal" type="number" min="0" step="100" placeholder="novo saldo" style="width:110px;background:#00000088;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:6px">
+    <button id="setbtn" style="background:#2e7d32;border-radius:8px;padding:6px 10px">Definir</button>
+  </div>
   <div id="hud">
     <div class="box"><small>Saldo</small><b id="balance">100.000,00</b></div>
     <div class="box"><small>Último prêmio</small><b id="lastwin">0,00</b></div>
@@ -79,7 +86,20 @@ const $ = id => document.getElementById(id);
 const fmt = n => n.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-let balance = 100000, busy = false, auto = 0, turbo = false;
+let busy = false, auto = 0, turbo = false;
+// Contas: { nome: saldo } em localStorage. Saldos são fictícios e não têm valor real.
+let accounts = JSON.parse(localStorage.getItem('ft_accounts') || '{"Conta 1":100000}');
+let current = localStorage.getItem('ft_current');
+if (!(current in accounts)) current = Object.keys(accounts)[0];
+let balance = accounts[current];
+const save = () => { accounts[current] = balance; localStorage.setItem('ft_accounts', JSON.stringify(accounts)); localStorage.setItem('ft_current', current); };
+const renderAccts = () => { $('acct').innerHTML = Object.entries(accounts).map(([n,b]) => `<option ${n===current?'selected':''} value="${n}">${n} — ${fmt(b)}</option>`).join(''); };
+
+
+renderAccts(); $('balance').textContent = fmt(balance);
+$('acct').onchange = () => { if (busy) { renderAccts(); return; } save(); current = $('acct').value; balance = accounts[current]; $('balance').textContent = fmt(balance); save(); };
+$('newacct').onclick = () => { if (busy) return; const n = 'Conta ' + (Object.keys(accounts).length + 1); save(); accounts[n] = 100000; current = n; balance = 100000; save(); renderAccts(); $('balance').textContent = fmt(balance); };
+$('setbtn').onclick = () => { if (busy) return; const v = parseFloat($('setbal').value); if (!(v >= 0)) return; balance = v; save(); renderAccts(); $('balance').textContent = fmt(balance); $('setbal').value = ''; };
 
 // Seletores de aposta (faixa documentada: tamanho 0,03–0,90; nível 1–10)
 const SIZES = [0.03, 0.06, 0.12, 0.3, 0.6, 0.9];
@@ -119,7 +139,7 @@ async function doSpin() {
   const size = +$('size').value, level = +$('level').value, bet = size * level * 5;
   if (balance < bet) { $('banner').textContent = 'Saldo insuficiente'; auto = 0; $('auto').classList.remove('on'); return false; }
   busy = true; $('spin').disabled = true; clearMarks(); $('lastwin').textContent = fmt(0);
-  balance -= bet; $('balance').textContent = fmt(balance); $('banner').textContent = 'Girando…';
+  balance -= bet; $('balance').textContent = fmt(balance); save(); $('banner').textContent = 'Girando…';
   const { steps, result } = spin(size, level);
   let prevFixed = null;
   for (let i = 0; i < steps.length; i++) {
@@ -132,7 +152,7 @@ async function doSpin() {
   }
   // Realça linhas vencedoras
   for (const w of result.wins) PAYLINES[w.line].forEach((r, c) => cells[c][r].classList.add('win'));
-  balance += result.total; $('balance').textContent = fmt(balance); $('lastwin').textContent = fmt(result.total);
+  balance += result.total; $('balance').textContent = fmt(balance); save(); renderAccts(); $('lastwin').textContent = fmt(result.total);
   if (result.total > 0) {
     const mult = result.multiplier === 10 ? ' ×10!' : '';
     $('banner').textContent = `Ganhou ${fmt(result.total)}${mult}`;
