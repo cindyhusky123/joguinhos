@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fortune Tiger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  display:flex;justify-content:center;
+  background:
+    radial-gradient(ellipse 100% 55% at 50% 0%,#5c0010 0%,transparent 65%),
+    radial-gradient(ellipse 60% 40% at 10% 100%,#3a0008 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 90% 100%,#3a0008 0%,transparent 55%),
+    #0d0003;
+  font-family:'PingFang SC','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+  color:#fff;
+}
+
+/* ══ WRAPPER ══ */
+#game{
+  width:min(100vw,420px);height:100svh;
+  display:flex;flex-direction:column;align-items:center;
+  position:relative;overflow:hidden;
+}
+
+/* ══ PARTICLES ══ */
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.par{position:absolute;border-radius:50%;animation:parfloat linear infinite}
+@keyframes parfloat{
+  0%{transform:translateY(100vh) scale(0);opacity:0}
+  10%{opacity:var(--op)}85%{opacity:var(--op)}
+  100%{transform:translateY(-10vh) scale(1.5);opacity:0}
+}
+
+/* ══ LANTERNS ══ */
+#lanterns{position:relative;z-index:2;width:100%;flex-shrink:0}
+
+/* ══ HEADER ══ */
+#header{
+  position:relative;z-index:2;width:100%;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 12px 4px;flex-shrink:0;
+}
+.logo{
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(17px,5vw,24px);font-weight:900;letter-spacing:3px;
+  background:linear-gradient(180deg,#fff9d0 0%,#f5c842 35%,#e09b00 70%,#c87a00 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.8));line-height:1.1;
+}
+#hud{
+  display:flex;justify-content:space-between;width:100%;
+  margin-top:5px;
+  background:linear-gradient(90deg,transparent,rgba(0,0,0,.55),transparent);
+  border-top:1px solid rgba(245,200,66,.18);border-bottom:1px solid rgba(245,200,66,.18);
+  padding:5px 10px;
+}
+.hud-box{text-align:center;min-width:0;flex:1}
+.hud-box small{display:block;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#ffd88a;opacity:.8}
+.hud-box b{font-size:clamp(13px,3.5vw,17px);font-weight:700;line-height:1.1}
+
+/* ══ MACHINE ══ */
+#machine-wrap{position:relative;z-index:2;width:calc(100% - 14px);flex-shrink:0;margin-top:4px}
+#m-outer{
+  background:linear-gradient(160deg,#c8a010 0%,#8b6500 25%,#4a3200 55%,#8b6500 100%);
+  border-radius:16px;padding:3px;
+  box-shadow:0 0 0 1px rgba(245,200,66,.3),0 10px 36px rgba(0,0,0,.85),0 0 60px rgba(192,20,20,.18);
+}
+#m-inner{
+  background:linear-gradient(180deg,#200008 0%,#120003 100%);
+  border-radius:14px;overflow:hidden;padding:8px 8px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  position:relative;
+}
+#m-title{
+  font-family:'Cinzel Decorative',serif;
+  font-size:clamp(9px,2.5vw,13px);letter-spacing:4px;
+  background:linear-gradient(90deg,#c8980a,#f5c842,#ffe99a,#f5c842,#c8980a);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  padding:2px 0;
+}
+
+/* ══ REEL WINDOW ══ */
+#rw-frame{
+  width:100%;
+  background:linear-gradient(160deg,#9a7000,#5a4000 50%,#9a7000);
+  border-radius:10px;padding:3px;
+}
+#rw-inner{
+  background:#07000e;border-radius:8px;overflow:hidden;position:relative;
+  box-shadow:inset 0 0 50px rgba(192,20,20,.5),inset 0 0 15px rgba(0,0,0,.9);
+}
+#reels{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:2px;padding:2px;background:#380018;
+}
+.reel{display:grid;grid-template-rows:repeat(3,1fr)}
+.cell{
+  aspect-ratio:1;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#1f0005,#0a0001);
+  display:flex;align-items:center;justify-content:center;
+  transition:background .12s;
+}
+.cell::after{content:'';position:absolute;inset:0;border:1px solid rgba(255,180,60,.12);pointer-events:none;border-radius:1px}
+.cell.win::after{border-color:#f5c842;box-shadow:inset 0 0 14px rgba(245,200,66,.4)}
+.cell.win{animation:cellpulse .55s ease-in-out infinite alternate}
+.cell.feat-fixed::after{border-color:#55ccff88;box-shadow:inset 0 0 10px rgba(85,200,255,.25)}
+@keyframes cellpulse{from{background:linear-gradient(160deg,#2d0a00,#1a0300)}to{background:linear-gradient(160deg,#3d1800,#280800)}}
+.sym-wrap{width:92%;height:92%;display:flex;align-items:center;justify-content:center;transition:filter .12s}
+.cell.spinning .sym-wrap{filter:blur(2.5px) brightness(.6);transform:scaleY(1.08)}
+
+/* ══ PAYLINE SVG ══ */
+#lines-svg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;z-index:5}
+
+/* ══ WIN OVERLAY ══ */
+#win-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:10;opacity:0;transition:opacity .2s}
+#win-overlay.show{opacity:1}
+#win-banner{
+  background:linear-gradient(135deg,rgba(10,0,2,.92),rgba(50,0,10,.97));
+  border:2px solid #f5c842;border-radius:28px;padding:8px 22px;
+  display:flex;flex-direction:column;align-items:center;gap:0;
+  box-shadow:0 0 36px rgba(245,200,66,.4),0 0 60px rgba(192,20,20,.3);
+  animation:bannerPop .3s ease-out;
+}
+@keyframes bannerPop{0%{transform:scale(.55);opacity:0}70%{transform:scale(1.07)}100%{transform:scale(1)}}
+#win-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#ffd88a;opacity:.9}
+#win-amount{font-size:clamp(22px,7vw,36px);font-weight:900;background:linear-gradient(180deg,#fff9c4,#f5c842,#e09b00);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:1px}
+#win-x10{font-size:12px;color:#ff9900;font-weight:700;letter-spacing:1px;display:none}
+#win-x10.show{display:block}
+
+/* ══ FEATURE BANNER ══ */
+#feat-banner{
+  position:absolute;top:7px;left:50%;transform:translateX(-50%);z-index:12;white-space:nowrap;
+  background:linear-gradient(90deg,rgba(192,20,20,.92),rgba(100,0,0,.97),rgba(192,20,20,.92));
+  border:1.5px solid #f5c842;border-radius:20px;padding:4px 14px;
+  font-size:clamp(10px,2.8vw,13px);font-weight:700;letter-spacing:.5px;color:#fff9d0;
+  box-shadow:0 0 20px rgba(192,20,20,.6);opacity:0;transition:opacity .2s;pointer-events:none;
+}
+#feat-banner.show{opacity:1;animation:fbPop .3s ease-out}
+@keyframes fbPop{0%{transform:translateX(-50%) scale(.7)}70%{transform:translateX(-50%) scale(1.05)}100%{transform:translateX(-50%) scale(1)}}
+
+/* ══ PAYTABLE STRIP ══ */
+#paytable{
+  display:flex;justify-content:space-around;width:100%;
+  background:rgba(0,0,0,.35);border-radius:7px;padding:4px 2px;
+  border:1px solid rgba(245,200,66,.1);flex-wrap:nowrap;
+}
+.pt-item{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;flex:1}
+.pt-icon{width:clamp(18px,5vw,24px);height:clamp(18px,5vw,24px)}
+.pt-val{font-size:clamp(7px,2vw,10px);color:#f5c842;font-weight:700;white-space:nowrap}
+
+/* ══ CONTROLS ══ */
+#controls{
+  position:relative;z-index:2;width:100%;flex-shrink:0;
+  background:linear-gradient(180deg,#180003,#0a0002);
+  border-top:1px solid rgba(245,200,66,.14);
+  padding:7px 11px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+#msg{font-size:11px;text-align:center;color:#ffd88a;font-weight:600;letter-spacing:.3px;min-height:14px;opacity:.9}
+#spin-row{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+
+/* bet adjust */
+.bet-adj{display:flex;align-items:center;background:rgba(0,0,0,.45);border-radius:28px;overflow:hidden;border:1px solid rgba(255,255,255,.12);flex-shrink:0}
+.bet-adj button{background:transparent;border:0;color:#ffd88a;font-size:22px;width:36px;height:38px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s}
+.bet-adj button:active{background:rgba(255,255,255,.12)}
+.bet-val{font-size:14px;font-weight:700;color:#fff;min-width:52px;text-align:center}
+
+/* spin button */
+#spin-btn{
+  width:clamp(62px,15.5vw,76px);height:clamp(62px,15.5vw,76px);
+  border-radius:50%;border:0;cursor:pointer;position:relative;flex-shrink:0;
+  background:radial-gradient(circle at 38% 32%,#72f080,#1f9e30 55%,#0d5218);
+  box-shadow:0 0 0 3px #f5c842,0 0 0 5px rgba(245,200,66,.25),0 6px 20px rgba(0,0,0,.7),0 0 28px rgba(50,220,70,.2);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .08s,box-shadow .08s;
+}
+#spin-btn::before{content:'';position:absolute;top:12%;left:20%;width:38%;height:24%;background:rgba(255,255,255,.22);border-radius:50%;transform:rotate(-30deg);pointer-events:none}
+#spin-btn svg{width:36%;height:36%;fill:#fff}
+#spin-btn:active:not(:disabled){transform:scale(.9)}
+#spin-btn:disabled{background:radial-gradient(circle at 38% 32%,#555,#333 55%,#1a1a1a);box-shadow:0 0 0 2px #555,0 4px 12px rgba(0,0,0,.6);cursor:not-allowed;opacity:.65}
+#spin-btn.spinning{background:radial-gradient(circle at 38% 32%,#e55555,#c01414 55%,#700808);box-shadow:0 0 0 3px #f5c842,0 0 0 5px rgba(245,200,66,.25),0 6px 20px rgba(0,0,0,.7),0 0 32px rgba(200,20,20,.45);animation:spinGlow .45s ease-in-out infinite alternate}
+@keyframes spinGlow{from{box-shadow:0 0 0 3px #f5c842,0 6px 20px rgba(0,0,0,.7),0 0 18px rgba(200,20,20,.3)}to{box-shadow:0 0 0 3px #f5c842,0 6px 20px rgba(0,0,0,.7),0 0 42px rgba(200,20,20,.65)}}
+
+/* info box */
+.info-box{flex:1;text-align:center;background:rgba(0,0,0,.4);border-radius:8px;padding:5px 4px;border:1px solid rgba(255,255,255,.07)}
+.info-box small{display:block;font-size:8px;text-transform:uppercase;letter-spacing:1px;color:#ffd88a;opacity:.75;margin-bottom:1px}
+.info-box b{font-size:clamp(12px,3.2vw,16px);font-weight:700;line-height:1.1}
+
+/* extra buttons */
+#btn-row{display:flex;gap:5px;width:100%}
+.xbtn{flex:1;padding:6px 0;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.35);color:#ffd88a;font-size:10px;font-weight:700;letter-spacing:.5px;cursor:pointer;transition:background .12s}
+.xbtn.on{background:rgba(30,120,40,.5);border-color:#3c9;color:#fff}
+.xbtn.turbo-on{background:rgba(200,100,0,.4);border-color:#ff9900;color:#ff9900}
+.xbtn:active{background:rgba(255,255,255,.08)}
+
+/* ══ CTA ══ */
+#cta{
+  position:relative;z-index:2;width:calc(100% - 14px);flex-shrink:0;margin:0 0 7px;
+  background:linear-gradient(135deg,#200006,#400012,#200006);
+  border:2px solid rgba(245,200,66,.5);border-radius:13px;
+  padding:9px 13px;
+  box-shadow:0 0 28px rgba(192,20,20,.28),inset 0 0 20px rgba(192,20,20,.08);
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.cta-top{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#ffd88a;opacity:.8;text-align:center}
+.cta-mid{font-family:'Cinzel Decorative',serif;font-size:clamp(11px,3.2vw,15px);font-weight:700;text-align:center;background:linear-gradient(90deg,#ffe082,#f5c842,#ffe082);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cta-btn{
+  display:block;width:100%;padding:11px 0;border-radius:28px;
+  background:linear-gradient(90deg,#c8980a,#f5c842,#ffe99a,#f5c842,#c8980a);
+  background-size:200% auto;
+  color:#1a0005;font-size:clamp(13px,3.8vw,16px);font-weight:900;letter-spacing:1px;
+  text-align:center;text-decoration:none;border:0;cursor:pointer;
+  box-shadow:0 4px 18px rgba(200,152,10,.5),0 2px 0 #7a5500,inset 0 1px 0 rgba(255,255,255,.3);
+  animation:ctaShine 2.5s linear infinite,ctaPulse 2s ease-in-out infinite;
+}
+@keyframes ctaShine{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes ctaPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.cta-fine{font-size:9px;opacity:.4;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ═══ SVG SYMBOLS (hidden) ═══ -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+
+<!-- gradients shared -->
+<radialGradient id="gTiger" cx="45%" cy="38%" r="58%"><stop offset="0%" stop-color="#ff9a30"/><stop offset="100%" stop-color="#b05000"/></radialGradient>
+<radialGradient id="gEye" cx="45%" cy="40%" r="55%"><stop offset="0%" stop-color="#ffe060"/><stop offset="100%" stop-color="#b08000"/></radialGradient>
+<radialGradient id="gIngotCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#2a0005"/><stop offset="100%" stop-color="#0d0002"/></radialGradient>
+<linearGradient id="gIngot" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#ffe97a"/><stop offset="30%" stop-color="#f5c842"/><stop offset="70%" stop-color="#c89000"/><stop offset="100%" stop-color="#8b6000"/></linearGradient>
+<linearGradient id="gIngotRim" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fff4a0"/><stop offset="100%" stop-color="#e0aa00"/></linearGradient>
+<radialGradient id="gJadeCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#0d2800"/><stop offset="100%" stop-color="#030e00"/></radialGradient>
+<linearGradient id="gJadeRing" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#a0ffb0"/><stop offset="30%" stop-color="#30c060"/><stop offset="70%" stop-color="#108040"/><stop offset="100%" stop-color="#005020"/></linearGradient>
+<radialGradient id="gBagCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#200820"/><stop offset="100%" stop-color="#0d0208"/></radialGradient>
+<radialGradient id="gBag" cx="40%" cy="35%" r="62%"><stop offset="0%" stop-color="#f5e082"/><stop offset="50%" stop-color="#d4a010"/><stop offset="100%" stop-color="#8b6000"/></radialGradient>
+<radialGradient id="gEnvCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#380008"/><stop offset="100%" stop-color="#150003"/></radialGradient>
+<linearGradient id="gEnv" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#e01818"/><stop offset="100%" stop-color="#8b0000"/></linearGradient>
+<radialGradient id="gFireCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#2a0208"/><stop offset="100%" stop-color="#100002"/></radialGradient>
+<linearGradient id="gFire" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#e82020"/><stop offset="50%" stop-color="#ff5050"/><stop offset="100%" stop-color="#e82020"/></linearGradient>
+<radialGradient id="gOrangeCard" cx="50%" cy="30%" r="65%"><stop offset="0%" stop-color="#2a1200"/><stop offset="100%" stop-color="#100700"/></radialGradient>
+<radialGradient id="gOrange" cx="38%" cy="34%" r="62%"><stop offset="0%" stop-color="#ffcf40"/><stop offset="40%" stop-color="#ff8c00"/><stop offset="100%" stop-color="#c05000"/></radialGradient>
+
+<!-- ── TIGER WILD ── -->
+<symbol id="S-WILD" viewBox="0 0 100 112">
+  <rect width="100" height="112" rx="8" fill="url(#gTiger)"/>
+  <!-- stripes forehead -->
+  <path d="M50 2 L46 19 L50 16 L54 19Z" fill="#1a0800" opacity=".75"/>
+  <path d="M37 6 Q31 15 35 26 L40 19Z" fill="#1a0800" opacity=".6"/>
+  <path d="M63 6 Q69 15 65 26 L60 19Z" fill="#1a0800" opacity=".6"/>
+  <!-- ears -->
+  <path d="M14 30 Q5 7 24 15 Q28 24 21 33Z" fill="#e07010"/>
+  <path d="M86 30 Q95 7 76 15 Q72 24 79 33Z" fill="#e07010"/>
+  <path d="M16 29 Q8 10 24 17 Q27 24 20 31Z" fill="#f5b8b8"/>
+  <path d="M84 29 Q92 10 76 17 Q73 24 80 31Z" fill="#f5b8b8"/>
+  <!-- face -->
+  <ellipse cx="50" cy="54" rx="38" ry="40" fill="url(#gTiger)"/>
+  <!-- stripes side -->
+  <path d="M24 54 Q21 61 25 67 L30 60Z" fill="#1a0800" opacity=".5"/>
+  <path d="M76 54 Q79 61 75 67 L70 60Z" fill="#1a0800" opacity=".5"/>
+  <!-- white muzzle -->
+  <ellipse cx="50" cy="67" rx="27" ry="22" fill="#f5e8d0"/>
+  <!-- eyes L -->
+  <ellipse cx="34" cy="47" rx="10" ry="9" fill="#2a1800"/>
+  <ellipse cx="34" cy="47" rx="8" ry="7" fill="url(#gEye)"/>
+  <ellipse cx="34" cy="47" rx="4" ry="5" fill="#0a0500"/>
+  <circle cx="31.5" cy="44.5" r="1.8" fill="rgba(255,255,255,.65)"/>
+  <!-- eyes R -->
+  <ellipse cx="66" cy="47" rx="10" ry="9" fill="#2a1800"/>
+  <ellipse cx="66" cy="47" rx="8" ry="7" fill="url(#gEye)"/>
+  <ellipse cx="66" cy="47" rx="4" ry="5" fill="#0a0500"/>
+  <circle cx="63.5" cy="44.5" r="1.8" fill="rgba(255,255,255,.65)"/>
+  <!-- brows -->
+  <path d="M26 40 Q30 36 42 39" stroke="#1a0800" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M74 40 Q70 36 58 39" stroke="#1a0800" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <!-- nose -->
+  <path d="M44 61 Q50 58 56 61 Q50 68 44 61Z" fill="#c03070"/>
+  <ellipse cx="50" cy="61" rx="4" ry="2.5" fill="#e04080"/>
+  <!-- mouth -->
+  <path d="M50 68 Q40 77 34 73" stroke="#1a0800" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <path d="M50 68 Q60 77 66 73" stroke="#1a0800" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <line x1="27" y1="63" x2="43" y2="63" stroke="#1a0800" stroke-width="1.2" opacity=".8"/>
+  <line x1="26" y1="67" x2="43" y2="67" stroke="#1a0800" stroke-width="1.2" opacity=".8"/>
+  <line x1="73" y1="63" x2="57" y2="63" stroke="#1a0800" stroke-width="1.2" opacity=".8"/>
+  <line x1="74" y1="67" x2="57" y2="67" stroke="#1a0800" stroke-width="1.2" opacity=".8"/>
+  <!-- WILD badge -->
+  <rect x="18" y="88" width="64" height="20" rx="10" fill="#8b1a00"/>
+  <rect x="19" y="89" width="62" height="18" rx="9" fill="#c05000" opacity=".6"/>
+  <text x="50" y="102" text-anchor="middle" font-family="serif" font-weight="900" font-size="13" letter-spacing="2" fill="#f5c842">WILD</text>
+</symbol>
+
+<!-- ── GOLD INGOT ── -->
+<symbol id="S-INGOT" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gIngotCard)"/>
+  <ellipse cx="50" cy="78" rx="30" ry="6" fill="#000" opacity=".45"/>
+  <!-- body -->
+  <path d="M18 68 Q14 50 22 42 Q50 30 78 42 Q86 50 82 68 Q72 80 50 82 Q28 80 18 68Z" fill="url(#gIngot)"/>
+  <!-- top rim -->
+  <ellipse cx="50" cy="43" rx="30" ry="10" fill="url(#gIngotRim)"/>
+  <ellipse cx="50" cy="43" rx="22" ry="6.5" fill="#c89000"/>
+  <ellipse cx="50" cy="43" rx="15" ry="4" fill="#a07000"/>
+  <!-- shine -->
+  <ellipse cx="37" cy="52" rx="10" ry="5" fill="rgba(255,255,255,.32)" transform="rotate(-25,37,52)"/>
+  <ellipse cx="62" cy="66" rx="6" ry="3" fill="rgba(255,255,255,.14)" transform="rotate(15,62,66)"/>
+  <!-- char -->
+  <text x="50" y="71" text-anchor="middle" font-family="serif" font-weight="900" font-size="15" fill="#f5e082">元宝</text>
+  <!-- sparkles -->
+  <text x="20" y="30" font-size="13" fill="#ffe082" opacity=".8">✦</text>
+  <text x="70" y="25" font-size="10" fill="#fff4a0" opacity=".6">✦</text>
+  <text x="78" y="38" font-size="8" fill="#f5c842" opacity=".7">✦</text>
+</symbol>
+
+<!-- ── JADE ── -->
+<symbol id="S-JADE" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gJadeCard)"/>
+  <!-- outer ring -->
+  <circle cx="50" cy="50" r="34" fill="none" stroke="url(#gJadeRing)" stroke-width="15"/>
+  <!-- highlights -->
+  <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(180,255,200,.35)" stroke-width="3" stroke-dasharray="38 62"/>
+  <circle cx="50" cy="50" r="34" fill="none" stroke="rgba(180,255,200,.18)" stroke-width="7" stroke-dasharray="18 82" stroke-dashoffset="38"/>
+  <!-- hole -->
+  <circle cx="50" cy="50" r="19" fill="#0d2800"/>
+  <!-- shine -->
+  <ellipse cx="33" cy="33" rx="8" ry="5" fill="rgba(200,255,210,.38)" transform="rotate(-45,33,33)"/>
+  <!-- sparkles -->
+  <text x="20" y="20" font-size="11" fill="#a0ffb0" opacity=".7">✦</text>
+  <text x="70" y="17" font-size="9" fill="#80e090" opacity=".6">✦</text>
+  <text x="78" y="78" font-size="10" fill="#a0ffb0" opacity=".5">✦</text>
+  <text x="50" y="90" text-anchor="middle" font-family="serif" font-weight="700" font-size="11" fill="#30c060">翡翠</text>
+</symbol>
+
+<!-- ── MONEY BAG ── -->
+<symbol id="S-BAG" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gBagCard)"/>
+  <ellipse cx="50" cy="84" rx="26" ry="5" fill="#000" opacity=".5"/>
+  <!-- knot -->
+  <path d="M38 30 Q40 20 50 18 Q60 20 62 30 Q58 36 50 38 Q42 36 38 30Z" fill="#c8900a"/>
+  <!-- body -->
+  <path d="M24 60 Q20 42 30 36 Q38 32 50 32 Q62 32 70 36 Q80 42 76 60 Q72 78 50 82 Q28 78 24 60Z" fill="url(#gBag)"/>
+  <!-- tie -->
+  <ellipse cx="50" cy="34" rx="12" ry="5" fill="#8b6000"/>
+  <ellipse cx="50" cy="34" rx="8" ry="3" fill="#c8900a"/>
+  <!-- medallion -->
+  <circle cx="50" cy="58" r="18" fill="rgba(0,0,0,.18)"/>
+  <text x="50" y="65" text-anchor="middle" font-family="serif" font-weight="900" font-size="22" fill="#f5c842">金</text>
+  <ellipse cx="36" cy="46" rx="8" ry="5" fill="rgba(255,255,255,.32)" transform="rotate(-25,36,46)"/>
+</symbol>
+
+<!-- ── RED ENVELOPE ── -->
+<symbol id="S-ENVELOPE" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gEnvCard)"/>
+  <!-- body -->
+  <rect x="12" y="22" width="76" height="58" rx="5" fill="url(#gEnv)"/>
+  <rect x="12" y="22" width="76" height="58" rx="5" fill="none" stroke="#f5c842" stroke-width="2.5"/>
+  <!-- flap -->
+  <path d="M12 22 L50 52 L88 22" fill="none" stroke="#f5c842" stroke-width="1.5" opacity=".55"/>
+  <!-- medallion -->
+  <circle cx="50" cy="52" r="16" fill="#c0141a"/>
+  <circle cx="50" cy="52" r="14" fill="none" stroke="#f5c842" stroke-width="1.5"/>
+  <text x="50" y="58" text-anchor="middle" font-family="serif" font-weight="900" font-size="18" fill="#f5c842">福</text>
+  <!-- corners -->
+  <path d="M18 28 L28 28 L28 38" fill="none" stroke="#f5c842" stroke-width="1.5" opacity=".6"/>
+  <path d="M82 28 L72 28 L72 38" fill="none" stroke="#f5c842" stroke-width="1.5" opacity=".6"/>
+  <path d="M18 74 L28 74 L28 64" fill="none" stroke="#f5c842" stroke-width="1.5" opacity=".6"/>
+  <path d="M82 74 L72 74 L72 64" fill="none" stroke="#f5c842" stroke-width="1.5" opacity=".6"/>
+</symbol>
+
+<!-- ── FIRECRACKER ── -->
+<symbol id="S-FIRECRACKER" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gFireCard)"/>
+  <!-- center -->
+  <rect x="43" y="30" width="14" height="52" rx="4" fill="url(#gFire)"/>
+  <rect x="43" y="38" width="14" height="3" rx="1" fill="#f5c842"/>
+  <rect x="43" y="50" width="14" height="3" rx="1" fill="#f5c842"/>
+  <rect x="43" y="62" width="14" height="3" rx="1" fill="#f5c842"/>
+  <rect x="42" y="27" width="16" height="6" rx="3" fill="#c8900a"/>
+  <rect x="42" y="78" width="16" height="6" rx="3" fill="#c8900a"/>
+  <rect x="45" y="32" width="3" height="44" rx="2" fill="rgba(255,255,255,.22)"/>
+  <line x1="50" y1="27" x2="50" y2="18" stroke="#c8c800" stroke-width="1.5"/>
+  <!-- left -->
+  <rect x="24" y="38" width="12" height="44" rx="3" fill="#c01010"/>
+  <rect x="24" y="45" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="24" y="55" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="24" y="65" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="23" y="36" width="14" height="5" rx="2" fill="#c8900a"/>
+  <rect x="23" y="78" width="14" height="5" rx="2" fill="#c8900a"/>
+  <line x1="30" y1="36" x2="38" y2="27" stroke="#c8c800" stroke-width="1.2"/>
+  <!-- right -->
+  <rect x="64" y="38" width="12" height="44" rx="3" fill="#c01010"/>
+  <rect x="64" y="45" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="64" y="55" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="64" y="65" width="12" height="2.5" rx="1" fill="#f5c842"/>
+  <rect x="63" y="36" width="14" height="5" rx="2" fill="#c8900a"/>
+  <rect x="63" y="78" width="14" height="5" rx="2" fill="#c8900a"/>
+  <line x1="70" y1="36" x2="62" y2="27" stroke="#c8c800" stroke-width="1.2"/>
+  <!-- sparks -->
+  <circle cx="50" cy="16" r="2.5" fill="#ffe040"/>
+  <line x1="50" y1="14" x2="45" y2="8" stroke="#ffe040" stroke-width="1.5" opacity=".8"/>
+  <line x1="50" y1="14" x2="55" y2="8" stroke="#ffe040" stroke-width="1.5" opacity=".8"/>
+  <line x1="50" y1="14" x2="50" y2="6" stroke="#fff" stroke-width="1.5" opacity=".6"/>
+  <line x1="50" y1="14" x2="43" y2="11" stroke="#ffe040" stroke-width="1" opacity=".6"/>
+  <line x1="50" y1="14" x2="57" y2="11" stroke="#ffe040" stroke-width="1" opacity=".6"/>
+</symbol>
+
+<!-- ── ORANGE ── -->
+<symbol id="S-ORANGE" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="8" fill="url(#gOrangeCard)"/>
+  <ellipse cx="50" cy="84" rx="28" ry="5" fill="#000" opacity=".4"/>
+  <circle cx="50" cy="58" r="30" fill="url(#gOrange)"/>
+  <!-- texture -->
+  <path d="M50 28 Q60 42 50 58 Q40 42 50 28" fill="rgba(255,180,0,.12)"/>
+  <path d="M20 58 Q35 48 50 58 Q35 68 20 58" fill="rgba(255,180,0,.12)"/>
+  <path d="M80 58 Q65 48 50 58 Q65 68 80 58" fill="rgba(255,180,0,.12)"/>
+  <path d="M50 88 Q60 74 50 58 Q40 74 50 88" fill="rgba(255,180,0,.12)"/>
+  <ellipse cx="37" cy="43" rx="9" ry="6" fill="rgba(255,255,255,.33)" transform="rotate(-25,37,43)"/>
+  <!-- stem -->
+  <rect x="47" y="22" width="6" height="8" rx="3" fill="#2a7020"/>
+  <!-- leaf -->
+  <path d="M52 24 Q68 14 65 26 Q60 30 52 27Z" fill="#30a030"/>
+  <line x1="52" y1="24" x2="62" y2="22" stroke="#208020" stroke-width=".8" opacity=".6"/>
+</symbol>
+
+</defs>
+</svg>
+
+<!-- ═══ PARTICLES ═══ -->
+<div id="particles"></div>
+
+<!-- ═══ GAME ═══ -->
+<div id="game">
+
+  <!-- LANTERNS -->
+  <svg id="lanterns" viewBox="0 0 420 52" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" height="52" style="position:relative;z-index:2;width:100%;flex-shrink:0">
+    <line x1="0" y1="0" x2="420" y2="0" stroke="#c8900a" stroke-width=".8" opacity=".3"/>
+    <!-- strings -->
+    <line x1="0" y1="0" x2="46" y2="8" stroke="#c8900a" stroke-width="1"/>
+    <line x1="420" y1="0" x2="374" y2="8" stroke="#c8900a" stroke-width="1"/>
+    <line x1="0" y1="0" x2="210" y2="14" stroke="#c8900a" stroke-width=".7" opacity=".35"/>
+    <line x1="420" y1="0" x2="210" y2="14" stroke="#c8900a" stroke-width=".7" opacity=".35"/>
+    <!-- left lantern -->
+    <line x1="46" y1="0" x2="46" y2="9" stroke="#c8900a" stroke-width="1.5"/>
+    <ellipse cx="46" cy="22" rx="12" ry="15" fill="#c0141a"/><ellipse cx="46" cy="22" rx="12" ry="15" fill="none" stroke="#f5c842" stroke-width="1.5"/>
+    <ellipse cx="46" cy="22" rx="8" ry="10" fill="#e01818" opacity=".5"/>
+    <rect x="34" y="15" width="24" height="3.5" rx="1.5" fill="#c8900a"/><rect x="34" y="25" width="24" height="3.5" rx="1.5" fill="#c8900a"/>
+    <text x="46" y="25.5" text-anchor="middle" font-size="11" fill="#f5c842" font-family="serif">福</text>
+    <line x1="44" y1="37" x2="41" y2="50" stroke="#c8900a" stroke-width="1"/><line x1="46" y1="37" x2="46" y2="52" stroke="#c8900a" stroke-width="1"/><line x1="48" y1="37" x2="51" y2="50" stroke="#c8900a" stroke-width="1"/>
+    <!-- right lantern -->
+    <line x1="374" y1="0" x2="374" y2="9" stroke="#c8900a" stroke-width="1.5"/>
+    <ellipse cx="374" cy="22" rx="12" ry="15" fill="#c0141a"/><ellipse cx="374" cy="22" rx="12" ry="15" fill="none" stroke="#f5c842" stroke-width="1.5"/>
+    <ellipse cx="374" cy="22" rx="8" ry="10" fill="#e01818" opacity=".5"/>
+    <rect x="362" y="15" width="24" height="3.5" rx="1.5" fill="#c8900a"/><rect x="362" y="25" width="24" height="3.5" rx="1.5" fill="#c8900a"/>
+    <text x="374" y="25.5" text-anchor="middle" font-size="11" fill="#f5c842" font-family="serif">福</text>
+    <line x1="372" y1="37" x2="369" y2="50" stroke="#c8900a" stroke-width="1"/><line x1="374" y1="37" x2="374" y2="52" stroke="#c8900a" stroke-width="1"/><line x1="376" y1="37" x2="379" y2="50" stroke="#c8900a" stroke-width="1"/>
+  </svg>
+
+  <!-- HEADER -->
+  <div id="header">
+    <div class="logo">🐯 FORTUNE TIGER</div>
+    <div id="hud">
+      <div class="hud-box"><small>Saldo</small><b id="v-bal">1 000,00</b></div>
+      <div class="hud-box"><small>Aposta</small><b id="v-bet" style="color:#f5c842">3,00</b></div>
+      <div class="hud-box"><small>Prêmio</small><b id="v-win" style="color:#ffd88a">—</b></div>
+    </div>
+  </div>
+
+  <!-- MACHINE -->
+  <div id="machine-wrap">
+    <div id="m-outer">
+      <div id="m-inner">
+        <div id="m-title">✦ FORTUNE TIGER ✦</div>
+        <div id="rw-frame">
+          <div id="rw-inner">
+            <div id="reels"></div>
+            <svg id="lines-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="feat-banner">🐯 FORTUNE BONUS!</div>
+            <div id="win-overlay">
+              <div id="win-banner">
+                <div id="win-label">GANHOU</div>
+                <div id="win-amount">0,00</div>
+                <div id="win-x10">✦ ×10 ALL WIN! ✦</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="paytable"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div id="controls">
+    <div id="msg">Pressione GIRAR para jogar!</div>
+    <div id="spin-row">
+      <div class="bet-adj">
+        <button id="btn-down">−</button>
+        <span class="bet-val" id="bet-display">3,00</span>
+        <button id="btn-up">+</button>
+      </div>
+      <button id="spin-btn" aria-label="Girar">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <div class="info-box">
+        <small>Total / Giro</small>
+        <b id="v-total">3,00</b>
+      </div>
+    </div>
+    <div id="btn-row">
+      <button class="xbtn" id="auto-btn">↺ AUTO</button>
+      <button class="xbtn" id="turbo-btn">⚡ TURBO</button>
+      <button class="xbtn" id="max-btn">↑ MAX</button>
+      <button class="xbtn" id="rules-btn">ℹ REGRAS</button>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div id="cta">
+    <div class="cta-top">🎰 Jogue o Fortune Tiger Original por Dinheiro Real</div>
+    <div class="cta-mid">Ganhe a Sério com Fortune Tiger!</div>
+    <a id="cta-btn" href="https://public.pg-demo.com/demo/?gi=126&lang=en" target="_blank" rel="noopener">
+      🐯 JOGAR AGORA — GRÁTIS
+    </a>
+    <div class="cta-fine">+18 · Jogue com responsabilidade · Apenas demonstração</div>
+  </div>
+
+</div><!-- /game -->
+
+<script>
+// ═══════════════════════════════════════
+//  DADOS DO JOGO — verificados por engenharia reversa
+//  Relatório: fortune-tiger-re/REPORT.md
+// ═══════════════════════════════════════
+//
+// Regras verificadas:
+// • 3 rolos × 3 linhas, 5 linhas fixas
+// • Pagamento: multiplicador × (aposta_total / 5)
+// • Wild substitui tudo
+// • Fortune Bonus: respin com símbolo fixo
+// • ×10 se todos os 9 símbolos participam de vitórias
+// • Prêmio máximo: 2500× aposta total
+//
+const SYMS = {
+  WILD:        {pay3:250, name:'Tiger Wild'},
+  INGOT:       {pay3:100, name:'Gold Ingot'},
+  JADE:        {pay3:25,  name:'Jade'},
+  BAG:         {pay3:10,  name:'Money Bag'},
+  ENVELOPE:    {pay3:8,   name:'Red Envelope'},
+  FIRECRACKER: {pay3:5,   name:'Firecracker'},
+  ORANGE:      {pay3:3,   name:'Tangerine'},
+};
+const KEYS = Object.keys(SYMS);
+
+// pesos aproximados para RTP ≈ 96.75%
+const W = {WILD:3,INGOT:4,JADE:6,BAG:9,ENVELOPE:12,FIRECRACKER:16,ORANGE:22};
+
+// linhas verificadas (§2 do relatório): row 0=topo, 1=meio, 2=base
+// col×row: 5 linhas
+const LINES = [
+  [[0,1],[1,1],[2,1]],  // 1 meio
+  [[0,0],[1,0],[2,0]],  // 2 topo
+  [[0,2],[1,2],[2,2]],  // 3 base
+  [[0,0],[1,1],[2,2]],  // 4 diagonal
+  [[0,2],[1,1],[2,0]],  // 5 anti-diagonal
+];
+const LINE_COLORS = ['#f5c842','#ff5050','#50ee70','#50aaff','#ff80ff'];
+
+// apostas: tamanho × nível × 5 — representado aqui como aposta total por giro
+const BETS = [0.6,1.2,1.8,3,6,9,15,30,45];
+let betIdx = 3; // default 3.00
+
+let balance = 1000;
+let busy = false, autoMode = false, turbo = false, autoTimer = null;
+let grid = [];
+let cells = [];
+
+// ─── utils ───
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const totalBet = () => BETS[betIdx];
+const lineBet  = () => totalBet() / 5;
+
+// ─── RNG ───
+function pick() {
+  let t = 0; for (const v of Object.values(W)) t += v;
+  let r = Math.random() * t;
+  for (const [k,v] of Object.entries(W)) if ((r -= v) < 0) return k;
+  return 'ORANGE';
+}
+function randGrid() {
+  return Array.from({length:3}, () => Array.from({length:3}, () => pick()));
+}
+
+// ─── evaluate ───
+// Retorna: total pago, células que ganham, resultados por linha, flag ×10
+function evaluate(g) {
+  let total = 0;
+  const winCells = new Set();
+  const results = [];
+
+  for (let li = 0; li < LINES.length; li++) {
+    const line = LINES[li];
+    const syms = line.map(([c,r]) => g[c][r]);
+    // símbolo de referência (primeiro não-wild, ou wild)
+    let ref = syms[0] === 'WILD' ? (syms.find(s => s !== 'WILD') || 'WILD') : syms[0];
+    let count = 0;
+    for (const s of syms) { if (s === ref || s === 'WILD') count++; else break; }
+
+    if (count === 3) { // só paga com 3 casados (3 rolos)
+      const mult = SYMS[ref].pay3;
+      const pay  = lineBet() * mult;
+      total += pay;
+      line.forEach(([c,r]) => winCells.add(`${c},${r}`));
+      results.push({line, count, sym:ref, mult, pay, color:LINE_COLORS[li]});
+    }
+  }
+
+  // ×10: todos os 9 símbolos participam de vitórias
+  const all9 = winCells.size === 9;
+  if (all9 && total > 0) total *= 10;
+
+  return {total, winCells, results, all9};
+}
+
+// ─── Fortune Bonus Feature ───
+// Verifica §2: símbolo sorteado (≠Wild); rolos só têm esse símbolo, Wild ou vazio.
+// Respins enquanto aparecer ≥1 símbolo novo.
+function runFeature() {
+  const nonWild = KEYS.filter(k => k !== 'WILD');
+  const target = nonWild[Math.floor(Math.random() * nonWild.length)];
+  const fixed = Array.from({length:3}, () => [false,false,false]);
+  const g = Array.from({length:3}, () => [null,null,null]);
+  const steps = [];
+
+  for (let guard = 0; guard < 25; guard++) {
+    let added = 0;
+    for (let c = 0; c < 3; c++) {
+      for (let r = 0; r < 3; r++) {
+        if (fixed[c][r]) continue;
+        const x = Math.random();
+        if      (x < 0.28) { g[c][r] = target; fixed[c][r] = true; added++; }
+        else if (x < 0.38) { g[c][r] = 'WILD';  fixed[c][r] = true; added++; }
+      }
+    }
+    steps.push({grid: g.map(col=>[...col]), fixed: fixed.map(col=>[...col]), target});
+    if (!added) break;
+  }
+  return {steps, target};
+}
+
+// ─── build DOM ───
+function buildReels() {
+  const container = $('reels'); container.innerHTML = ''; cells = [];
+  for (let c = 0; c < 3; c++) {
+    const reel = document.createElement('div'); reel.className = 'reel';
+    cells[c] = [];
+    for (let r = 0; r < 3; r++) {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      const wrap = document.createElement('div'); wrap.className = 'sym-wrap';
+      wrap.innerHTML = `<svg style="width:100%;height:100%"><use href="#S-WILD"/></svg>`;
+      cell.appendChild(wrap);
+      cells[c][r] = cell;
+      reel.appendChild(cell);
+    }
+    container.appendChild(reel);
+  }
+}
+
+function setSym(c, r, key) {
+  cells[c][r].querySelector('.sym-wrap').innerHTML =
+    key ? `<svg style="width:100%;height:100%"><use href="#S-${key}"/></svg>` : '';
+}
+
+function renderGrid(g, winCells, fixedCells) {
+  for (let c = 0; c < 3; c++) {
+    for (let r = 0; r < 3; r++) {
+      const cell = cells[c][r];
+      const sym = g[c][r];
+      setSym(c, r, sym);
+      cell.className = 'cell';
+      if (winCells && winCells.has(`${c},${r}`)) cell.classList.add('win');
+      if (fixedCells && fixedCells[c] && fixedCells[c][r]) cell.classList.add('feat-fixed');
+    }
+  }
+}
+
+// ─── paytable ───
+function buildPaytable() {
+  const pt = $('paytable'); pt.innerHTML = '';
+  KEYS.forEach(k => {
+    const item = document.createElement('div'); item.className = 'pt-item';
+    item.innerHTML =
+      `<svg class="pt-icon"><use href="#S-${k}"/></svg>` +
+      `<div class="pt-val">${SYMS[k].pay3}×</div>`;
+    pt.appendChild(item);
+  });
+}
+
+// ─── win lines SVG ───
+function drawLines(results) {
+  const svg = $('lines-svg'); svg.innerHTML = '';
+  if (!results?.length) return;
+  const rw = $('reels');
+  const W = rw.offsetWidth, H = rw.offsetHeight;
+  const cw = W/3, rh = H/3;
+  results.forEach(res => {
+    const pts = res.line.map(([c,r]) => `${c*cw+cw/2},${r*rh+rh/2}`).join(' ');
+    // glow filter
+    const fid = `gf${Math.random().toString(36).slice(2)}`;
+    svg.insertAdjacentHTML('beforeend',
+      `<defs><filter id="${fid}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
+      `<polyline points="${pts}" stroke="${res.color}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".9" filter="url(#${fid})"/>`
+    );
+  });
+}
+
+// ─── spin animation ───
+async function animSpin() {
+  const dur = turbo ? 150 : 380;
+  const frames = turbo ? 5 : 13;
+  // start spinning
+  for (let c = 0; c < 3; c++)
+    for (let r = 0; r < 3; r++) {
+      if (cells[c][r].classList.contains('feat-fixed')) continue;
+      cells[c][r].classList.add('spinning');
+      setSym(c, r, KEYS[Math.floor(Math.random()*KEYS.length)]);
+    }
+  for (let f = 0; f < frames; f++) {
+    for (let c = 0; c < 3; c++)
+      for (let r = 0; r < 3; r++)
+        if (!cells[c][r].classList.contains('feat-fixed'))
+          setSym(c, r, KEYS[Math.floor(Math.random()*KEYS.length)]);
+    await sleep(dur/frames);
+  }
+  // reveal col by col
+  for (let c = 0; c < 3; c++) {
+    await sleep(turbo ? 50 : 100);
+    for (let r = 0; r < 3; r++) {
+      cells[c][r].classList.remove('spinning');
+      if (grid[c] && grid[c][r]) setSym(c, r, grid[c][r]);
+    }
+  }
+}
+
+// ─── win counter ───
+async function countUp(from, to, dur = 700) {
+  if (to <= 0) return;
+  const steps = 20;
+  const d = turbo ? dur * .4 : dur;
+  for (let i = 1; i <= steps; i++) {
+    $('v-bal').textContent = fmt(from + (to-from)*(i/steps));
+    await sleep(d/steps);
+  }
+  $('v-bal').textContent = fmt(to);
+}
+
+// ─── MAIN SPIN ───
+async function doSpin() {
+  if (busy || balance < totalBet()) return;
+  busy = true;
+  $('spin-btn').disabled = true;
+  $('spin-btn').classList.add('spinning');
+  $('lines-svg').innerHTML = '';
+  $('feat-banner').classList.remove('show');
+  $('win-overlay').classList.remove('show');
+  $('win-x10').classList.remove('show');
+
+  balance -= totalBet();
+  $('v-bal').textContent = fmt(balance);
+  $('v-bet').textContent  = fmt(totalBet());
+  $('msg').textContent    = 'Girando…';
+
+  const isFeature = Math.random() < 0.09;
+
+  if (isFeature) {
+    const {steps, target} = runFeature();
+    // initial empty spin
+    grid = Array.from({length:3}, ()=>Array.from({length:3},()=>null));
+    await animSpin();
+
+    $('feat-banner').textContent = `🐯 FORTUNE BONUS — ${SYMS[target].name}!`;
+    $('feat-banner').classList.add('show');
+    $('msg').textContent = `✨ Fortune Bonus! Acumulando ${SYMS[target].name}…`;
+
+    for (const step of steps) {
+      await sleep(turbo ? 170 : 400);
+      grid = step.grid;
+      renderGrid(grid, null, step.fixed);
+    }
+    await sleep(turbo ? 150 : 320);
+
+    // fill nulls with low-value sym
+    for (let c=0;c<3;c++) for (let r=0;r<3;r++) if (!grid[c][r]) grid[c][r] = 'ORANGE';
+
+    const {total, winCells, results, all9} = evaluate(grid);
+    renderGrid(grid, winCells, null);
+    drawLines(results);
+    $('feat-banner').classList.remove('show');
+
+    if (total > 0) {
+      balance += total;
+      $('v-win').textContent = fmt(total);
+      $('win-amount').textContent = fmt(total);
+      if (all9) $('win-x10').classList.add('show');
+      $('win-overlay').classList.add('show');
+      $('msg').textContent = all9
+        ? `🌟 ALL WIN ×10! Fortune Bonus! Ganhou ${fmt(total)}!`
+        : `🎉 Fortune Bonus! Ganhou ${fmt(total)}!`;
+      await countUp(balance - total, balance, 900);
+      await sleep(turbo ? 400 : 1300);
+    } else {
+      $('v-win').textContent = '—';
+      $('msg').textContent = 'Fortune Bonus — Sem prêmio. Boa sorte!';
+    }
+
+  } else {
+    // spin normal
+    grid = randGrid();
+    await animSpin();
+    renderGrid(grid, null, null);
+
+    const {total, winCells, results, all9} = evaluate(grid);
+    renderGrid(grid, winCells, null);
+
+    if (total > 0) {
+      drawLines(results);
+      balance += total;
+      $('v-win').textContent = fmt(total);
+      $('win-amount').textContent = fmt(total);
+      if (all9) $('win-x10').classList.add('show');
+      $('win-overlay').classList.add('show');
+      $('msg').textContent = all9
+        ? `🌟 ALL WIN ×10! Ganhou ${fmt(total)}!`
+        : `💰 Ganhou ${fmt(total)}!`;
+      await countUp(balance - total, balance, 700);
+      await sleep(turbo ? 350 : 1100);
+    } else {
+      $('v-win').textContent = '—';
+      $('msg').textContent   = 'Sem prêmio. Boa sorte!';
+      $('v-bal').textContent = fmt(balance);
+    }
+  }
+
+  $('win-overlay').classList.remove('show');
+  $('win-x10').classList.remove('show');
+
+  if (balance < totalBet()) {
+    $('msg').textContent = 'Saldo insuficiente!';
+    autoMode = false; updateAutoBtn();
+  }
+
+  $('spin-btn').disabled = false;
+  $('spin-btn').classList.remove('spinning');
+  busy = false;
+
+  if (autoMode && balance >= totalBet())
+    autoTimer = setTimeout(doSpin, turbo ? 250 : 650);
+}
+
+// ─── UI helpers ───
+function updateBetUI() {
+  const b = fmt(totalBet());
+  $('bet-display').textContent = b;
+  $('v-bet').textContent  = b;
+  $('v-total').textContent = b;
+}
+function updateAutoBtn() { $('auto-btn').classList.toggle('on', autoMode); }
+
+// ─── particles ───
+function spawnParticles() {
+  const c = $('particles');
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div'); p.className = 'par';
+    const sz = 2 + Math.random()*4;
+    const op = .3 + Math.random()*.5;
+    const gold = Math.random() < .6;
+    p.style.cssText = `left:${Math.random()*100}%;width:${sz}px;height:${sz}px;--op:${op};animation-duration:${7+Math.random()*10}s;animation-delay:-${Math.random()*15}s;background:${gold?'#f5c842':Math.random()<.5?'#ff5050':'#ff9900'}`;
+    c.appendChild(p);
+  }
+}
+
+// ─── INIT ───
+buildReels();
+buildPaytable();
+spawnParticles();
+
+// mostrar grid aleatório no início
+grid = randGrid();
+renderGrid(grid, null, null);
+updateBetUI();
+$('v-bal').textContent = fmt(balance);
+
+// ─── EVENTS ───
+$('spin-btn').onclick = () => { if (!autoMode) doSpin(); };
+$('btn-down').onclick = () => { if (!busy && betIdx > 0) { betIdx--; updateBetUI(); } };
+$('btn-up').onclick   = () => { if (!busy && betIdx < BETS.length-1) { betIdx++; updateBetUI(); } };
+
+$('auto-btn').onclick = () => {
+  if (busy) return;
+  autoMode = !autoMode; updateAutoBtn();
+  if (autoMode) { $('spin-btn').disabled = true; doSpin(); }
+  else { $('spin-btn').disabled = false; clearTimeout(autoTimer); }
+};
+$('turbo-btn').onclick = () => {
+  turbo = !turbo;
+  $('turbo-btn').classList.toggle('turbo-on', turbo);
+};
+$('max-btn').onclick = () => { if (!busy) { betIdx = BETS.length-1; updateBetUI(); } };
+$('rules-btn').onclick = () => {
+  $('msg').textContent = `Wild=250× · Ingot=100× · Jade=25× · Bag=10× · Env=8× · Fire=5× · Tangerina=3× · 5 linhas · ×10 all-win`;
+};
+
+// keyboard
+document.addEventListener('keydown', e => {
+  if ((e.code==='Space'||e.code==='Enter') && !autoMode) { e.preventDefault(); doSpin(); }
+  if (e.code==='ArrowLeft'  && !busy && betIdx>0)             { betIdx--; updateBetUI(); }
+  if (e.code==='ArrowRight' && !busy && betIdx<BETS.length-1) { betIdx++; updateBetUI(); }
+});
+
+// swipe to change bet
+let tx = null;
+document.addEventListener('touchstart', e => tx = e.touches[0].clientX, {passive:true});
+document.addEventListener('touchend', e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 60 && !busy) {
+    if (dx > 0 && betIdx > 0)              { betIdx--; updateBetUI(); }
+    else if (dx < 0 && betIdx<BETS.length-1) { betIdx++; updateBetUI(); }
+  }
+  tx = null;
+}, {passive:true});
+</script>
+</body>
+</html>
